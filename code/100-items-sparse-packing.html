@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>100 items — sparse packing</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 2rem 2rem 4rem;
+    background: #0f1115; color: #e6e9ef;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  h1 { font-size: 1.05rem; font-weight: 600; margin: 0 0 .35rem; }
+  p.sub { margin: 0 0 1rem; font-size: .82rem; color: #8b96ad; max-width: 76ch; }
+  p.sub code { color: #9fb6ff; }
+  p.sub b { color: #ffb58b; }
+  .toolbar { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;
+             font-size: .8rem; color: #b9c3d6; margin-bottom: 1.5rem; }
+  button { font: inherit; font-size: .8rem; padding: .45rem .9rem;
+           border-radius: 8px; border: 1px solid #3d4a68;
+           background: #1a2131; color: #cfd8ee; cursor: pointer; }
+  button:hover { background: #23304a; border-color: #55689a; }
+  .stats { color: #7d8aa5; font-variant-numeric: tabular-nums; }
+
+  .container {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    grid-auto-rows: 100px;
+    /* no grid-auto-flow — defaults to "row" (sparse) */
+    gap: 0.6rem;
+  }
+
+  .item {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-height: 100px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    background: linear-gradient(160deg, #27324d, #1a2131);
+    border: 1px solid #3d4a68;
+    border-radius: 10px;
+    color: #a8bcff;
+    font-size: .95rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    overflow: hidden;
+  }
+  .item span {
+    font-size: .56rem; font-weight: 400; letter-spacing: .06em;
+    color: #7d8aa5; margin-top: .15rem;
+  }
+  .item.wide { background: linear-gradient(160deg, #2b3f4d, #1a2531); color: #9fd8ff; }
+  .item.tall { background: linear-gradient(160deg, #3a2f4d, #211a31); color: #c0a8ff; }
+  .item.big  { background: linear-gradient(160deg, #46402a, #262214); color: #f0d79a; }
+</style>
+</head>
+<body>
+
+<h1>100 items — sparse placement, no <code>grid-auto-flow</code></h1>
+<p class="sub">
+  Same 12-column grid and the same span generator as the dense demo, but with the
+  <code>grid-auto-flow</code> line removed. The default is <code>row</code> (sparse), so
+  <b>the packer never backtracks</b>.
+</p>
+
+<div class="toolbar">
+  <button id="shuffle">Reshuffle</button>
+  <span class="stats" id="stats"></span>
+</div>
+
+<div class="container" id="grid"></div>
+
+<script>
+  const COLS  = 12;
+  const COUNT = 100;
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const BUCKETS = [
+    { p: 0.50, cs: 1, rs: 1 },
+    { p: 0.18, cs: 2, rs: 1 },
+    { p: 0.12, cs: 1, rs: 2 },
+    { p: 0.08, cs: 3, rs: 1 },
+    { p: 0.05, cs: 2, rs: 2 },
+    { p: 0.04, cs: 1, rs: 3 },
+    { p: 0.02, cs: 4, rs: 1 },
+    { p: 0.01, cs: 2, rs: 3 },
+  ];
+  function pickSpan(r) {
+    let acc = 0;
+    for (const b of BUCKETS) {
+      acc += b.p;
+      if (r < acc) return { cs: b.cs, rs: b.rs };
+    }
+    return { cs: 1, rs: 1 };
+  }
+
+  function build(seed) {
+    const rand = mulberry32(seed);
+    const grid = document.getElementById('grid');
+    grid.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    let singles = 0, multi = 0, cells = 0;
+    for (let i = 0; i < COUNT; i++) {
+      const { cs, rs } = pickSpan(rand());
+      const el = document.createElement('div');
+      el.className = 'item';
+      if (cs > 1 && rs > 1) el.classList.add('big');
+      else if (cs > 1)      el.classList.add('wide');
+      else if (rs > 1)      el.classList.add('tall');
+      el.style.gridColumn = `span ${Math.min(cs, COLS)}`;
+      el.style.gridRow    = `span ${rs}`;
+      el.innerHTML = `${i + 1}<span>${cs}×${rs}</span>`;
+      if (cs === 1 && rs === 1) singles++; else multi++;
+      cells += cs * rs;
+      frag.appendChild(el);
+    }
+    grid.appendChild(frag);
+    document.getElementById('stats').textContent =
+      `${COUNT} items · ${singles} single-cell · ${multi} multi-span · ` +
+      `${cells} cells · ≥${Math.ceil(cells / COLS)} rows (sparse ⇒ more)`;
+  }
+
+  let seed = 20241118;
+  document.getElementById('shuffle').addEventListener('click', () => {
+    seed = (Math.random() * 1e9) | 0;
+    build(seed);
+  });
+  build(seed);
+</script>
+</body>
+</html>
