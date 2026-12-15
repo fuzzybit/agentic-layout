@@ -30,3 +30,16 @@ Output: `css-grid-tiling-notes.pdf`
 
 The five code files under `code/` are referenced by the document but
 are not inlined by pandoc; they ship alongside the PDF as plain HTML.
+
+## Gantt chart task data
+
+The three Gantt chart demos share `code/gantt-chart-library.js`. Use their
+**Import JSON** and **Export JSON** controls to load or download a task array.
+Each task requires a `name`, 1-based `start`, and `duration` within the
+20-working-day timeline; `phase` (string) and `critical` (boolean) are
+optional. The initial schedules are embedded as JSON so the demos still work
+when opened directly from disk.
+
+Run the library tests with:
+
+    node --test code/gantt-chart-library.test.js

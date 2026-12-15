@@ -29,6 +29,18 @@
   button[aria-pressed="true"] { border-color: #788cff; color: #c5ceff; }
   button:focus-visible { outline: 2px solid #9fb6ff; outline-offset: 2px; }
   .stats { font-variant-numeric: tabular-nums; color: #7d8aa5; }
+  .file-button {
+    position: relative; display: inline-flex; align-items: center;
+    padding: .4rem .85rem; border: 1px solid #333c52; border-radius: 8px;
+    background: #151a25; color: #cfd8ee; cursor: pointer;
+  }
+  .file-button:hover { background: #1e2637; border-color: #4a5a80; }
+  .file-button:focus-within { outline: 2px solid #9fb6ff; outline-offset: 2px; }
+  .file-button input {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+  .task-data-status { color: #7d8aa5; }
 
   .legend { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; margin: 0 0 .75rem; color: #9aa6bd; font-size: .72rem; }
   .legend .phase-filter {
@@ -154,6 +166,9 @@
   <div class="toolbar">
     <button id="critical-toggle" type="button" aria-pressed="false">Focus critical tasks</button>
     <span class="stats" id="stats"></span>
+    <label class="file-button">Import JSON<input id="import-tasks" type="file" accept=".json,application/json" aria-label="Import task schedule from JSON"></label>
+    <button id="export-tasks" type="button">Export JSON</button>
+    <span id="task-data-status" class="task-data-status" role="status" aria-live="polite"></span>
   </div>
   <div class="legend" role="group" aria-label="Filter chart by phase">
     <button class="phase-filter" type="button" data-phase="planning" aria-pressed="false"><i class="swatch planning"></i>Planning</button>
@@ -177,37 +192,40 @@
   </section>
 </main>
 
+<script id="task-data" type="application/json">
+[
+  { "name": "Project kickoff", "phase": "vision", "start": 1, "duration": 1, "critical": true },
+  { "name": "Project kickoff", "phase": "", "start": 2, "duration": 1, "critical": true },
+  { "name": "Project kickoff", "phase": "mission", "start": 3, "duration": 3, "critical": true },
+  { "name": "Project kickoff", "phase": "", "start": 6, "duration": 15, "critical": true },
+  { "name": "Project planning", "phase": "plan a", "start": 1, "duration": 2, "critical": true },
+  { "name": "Project planning", "phase": "", "start": 3, "duration": 1, "critical": true },
+  { "name": "Project planning", "phase": "plan b", "start": 4, "duration": 2, "critical": true },
+  { "name": "Project planning", "phase": "", "start": 6, "duration": 14, "critical": true },
+  { "name": "Stakeholder interviews", "phase": "planning", "start": 1, "duration": 3, "critical": true },
+  { "name": "Analytics & success metrics", "phase": "planning", "start": 2, "duration": 3 },
+  { "name": "User journey mapping", "phase": "design", "start": 3, "duration": 3, "critical": true },
+  { "name": "Technical architecture", "phase": "engineering", "start": 3, "duration": 3 },
+  { "name": "Content inventory", "phase": "planning", "start": 4, "duration": 3 },
+  { "name": "Design system foundations", "phase": "design", "start": 6, "duration": 3, "critical": true },
+  { "name": "Wireframes & prototype", "phase": "design", "start": 6, "duration": 3 },
+  { "name": "API contract & data model", "phase": "engineering", "start": 6, "duration": 3 },
+  { "name": "Visual design sign-off", "phase": "design", "start": 9, "duration": 3, "critical": true },
+  { "name": "Frontend application shell", "phase": "engineering", "start": 9, "duration": 4, "critical": true },
+  { "name": "Backend services", "phase": "engineering", "start": 9, "duration": 5 },
+  { "name": "Data migration scripts", "phase": "engineering", "start": 10, "duration": 4 },
+  { "name": "Build UI components", "phase": "engineering", "start": 12, "duration": 4, "critical": true },
+  { "name": "System integration", "phase": "engineering", "start": 14, "duration": 3, "critical": true },
+  { "name": "QA test plan & fixtures", "phase": "validation", "start": 14, "duration": 2 },
+  { "name": "Accessibility & browser review", "phase": "validation", "start": 16, "duration": 2 },
+  { "name": "User acceptance testing", "phase": "validation", "start": 17, "duration": 2, "critical": true },
+  { "name": "Fixes & release candidate", "phase": "validation", "start": 18, "duration": 2, "critical": true },
+  { "name": "Launch readiness & go-live", "phase": "launch", "start": 19, "duration": 2, "critical": true }
+]
+</script>
+<script src="gantt-chart-library.js"></script>
 <script>
-const tasks = [
-  { name: 'Project kickoff', phase: 'vision', start: 1, duration: 1, critical: true },
-  { name: 'Project kickoff', phase: '', start: 2, duration: 1, critical: true },
-  { name: 'Project kickoff', phase: 'mission', start: 3, duration: 3, critical: true },
-  { name: 'Project kickoff', phase: '', start: 6, duration: 15, critical: true },
-  { name: 'Project planning', phase: 'plan a', start: 1, duration: 2, critical: true },
-  { name: 'Project planning', phase: '', start: 3, duration: 1, critical: true },
-  { name: 'Project planning', phase: 'plan b', start: 4, duration: 2, critical: true },
-  { name: 'Project planning', phase: '', start: 6, duration: 14, critical: true },
-  { name: 'Stakeholder interviews', phase: 'planning', start: 1, duration: 3, critical: true },
-  { name: 'Analytics & success metrics', phase: 'planning', start: 2, duration: 3 },
-  { name: 'User journey mapping', phase: 'design', start: 3, duration: 3, critical: true },
-  { name: 'Technical architecture', phase: 'engineering', start: 3, duration: 3 },
-  { name: 'Content inventory', phase: 'planning', start: 4, duration: 3 },
-  { name: 'Design system foundations', phase: 'design', start: 6, duration: 3, critical: true },
-  { name: 'Wireframes & prototype', phase: 'design', start: 6, duration: 3 },
-  { name: 'API contract & data model', phase: 'engineering', start: 6, duration: 3 },
-  { name: 'Visual design sign-off', phase: 'design', start: 9, duration: 3, critical: true },
-  { name: 'Frontend application shell', phase: 'engineering', start: 9, duration: 4, critical: true },
-  { name: 'Backend services', phase: 'engineering', start: 9, duration: 5 },
-  { name: 'Data migration scripts', phase: 'engineering', start: 10, duration: 4 },
-  { name: 'Build UI components', phase: 'engineering', start: 12, duration: 4, critical: true },
-  { name: 'System integration', phase: 'engineering', start: 14, duration: 3, critical: true },
-  { name: 'QA test plan & fixtures', phase: 'validation', start: 14, duration: 2 },
-  { name: 'Accessibility & browser review', phase: 'validation', start: 16, duration: 2 },
-  { name: 'User acceptance testing', phase: 'validation', start: 17, duration: 2, critical: true },
-  { name: 'Fixes & release candidate', phase: 'validation', start: 18, duration: 2, critical: true },
-  { name: 'Launch readiness & go-live', phase: 'launch', start: 19, duration: 2, critical: true }
-];
-
+let tasks = GanttChartLibrary.parseTasks(document.getElementById('task-data').textContent);
 const dates = document.getElementById('dates');
 const taskList = document.getElementById('task-list');
 const chart = document.getElementById('chart');
@@ -215,41 +233,21 @@ const criticalToggle = document.getElementById('critical-toggle');
 const monthPicker = document.getElementById('month-picker');
 const phaseFilters = Array.from(document.querySelectorAll('.phase-filter'));
 const phaseReset = document.getElementById('phase-reset');
-const phaseBars = [];
-const taskLabels = [];
-const scheduleBars = [];
+let phaseBars = [];
+let taskLabels = [];
+let scheduleBars = [];
 let selectedPhase = null;
 
 function workingDate(dayNumber) {
-  const [year, month] = monthPicker.value.split('-').map(Number);
-  const date = new Date(Date.UTC(year, month - 1, 1));
-  date.setUTCDate(date.getUTCDate() + ((8 - date.getUTCDay()) % 7));
-  let remaining = dayNumber - 1;
-  while (remaining > 0) {
-    date.setUTCDate(date.getUTCDate() + 1);
-    if (date.getUTCDay() !== 0 && date.getUTCDay() !== 6) remaining--;
-  }
-  return date;
+  return GanttChartLibrary.workingDate(monthPicker.value, dayNumber);
 }
 
 function dateLabel(date) {
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  return GanttChartLibrary.formatDate(date);
 }
 
 function updateDates() {
-  const fragment = document.createDocumentFragment();
-  for (let day = 1; day <= 20; day++) {
-    const date = workingDate(day);
-    const weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][date.getUTCDay()];
-    const dateCell = document.createElement('div');
-    dateCell.className = 'date' + (weekday === 'Mon' && day > 1 ? ' week-start' : '');
-    dateCell.title = date.toLocaleDateString('en-US', {
-      weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC'
-    });
-    dateCell.innerHTML = `${String(date.getUTCDate()).padStart(2, '0')}<small>${weekday}</small>`;
-    fragment.appendChild(dateCell);
-  }
-  dates.replaceChildren(fragment);
+  GanttChartLibrary.renderWorkingDays(dates, monthPicker.value);
 }
 
 function updateScheduleDates() {
@@ -320,60 +318,92 @@ function groupAndPlaceTasks(source, columns) {
   });
 }
 
-const taskRows = groupAndPlaceTasks(tasks, 20);
-taskList.style.setProperty('--task-rows', taskRows.length);
-chart.style.setProperty('--task-rows', taskRows.length);
-
 updateDates();
 
-for (let i = 0; i < taskRows.length * 20; i++) {
-  const cell = document.createElement('div');
-  cell.className = 'cell' + (Math.floor(i / 20) % 2 === 0 ? ' odd-row' : '');
-  cell.setAttribute('aria-hidden', 'true');
-  chart.appendChild(cell);
+function renderTasks() {
+  const taskRows = groupAndPlaceTasks(tasks, GanttChartLibrary.WORKING_DAYS);
+  const taskListFragment = document.createDocumentFragment();
+  const chartFragment = document.createDocumentFragment();
+  const nextPhaseBars = [];
+  const nextTaskLabels = [];
+  const nextScheduleBars = [];
+
+  for (let i = 0; i < taskRows.length * GanttChartLibrary.WORKING_DAYS; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'cell' + (Math.floor(i / GanttChartLibrary.WORKING_DAYS) % 2 === 0 ? ' odd-row' : '');
+    cell.setAttribute('aria-hidden', 'true');
+    chartFragment.appendChild(cell);
+  }
+
+  taskRows.forEach((taskRow, rowIndex) => {
+    const label = document.createElement('div');
+    label.className = 'task-name' +
+      (rowIndex % 2 ? ' alternate' : '') +
+      (taskRow.critical ? ' critical-name' : '');
+    label.title = taskRow.name;
+    const dot = document.createElement('i');
+    const firstPhase = taskRow.items.find(item => !item.placeholder && item.phase);
+    dot.className = 'phase-dot ' + (firstPhase ? phaseClass(firstPhase.phase) : '');
+    const name = document.createElement('span');
+    name.textContent = taskRow.name;
+    const number = document.createElement('small');
+    number.textContent = String(rowIndex + 1).padStart(2, '0');
+    label.append(dot, name, number);
+    taskListFragment.appendChild(label);
+    const rowPhases = new Set(taskRow.items
+      .filter(item => !item.placeholder && item.phase)
+      .map(item => phaseClass(item.phase)));
+    nextTaskLabels.push({ element: label, phases: rowPhases, critical: taskRow.critical });
+
+    taskRow.items.forEach(item => {
+      const cell = document.createElement('div');
+      cell.className = item.placeholder ? 'gap' : `bar ${phaseClass(item.phase)}` +
+        (item.critical ? ' critical' : '');
+      cell.style.gridColumn = `${item.start} / span ${item.duration}`;
+      cell.style.gridRow = String(rowIndex + 1);
+      if (item.placeholder) {
+        cell.setAttribute('aria-hidden', 'true');
+      } else {
+        const phase = phaseClass(item.phase);
+        cell.dataset.phase = phase;
+        cell.textContent = item.phase;
+        cell.title = `${taskRow.name} · ${item.phase} · ${dateLabel(workingDate(item.start))}–${dateLabel(workingDate(item.start + item.duration - 1))} · ${item.duration} working day${item.duration === 1 ? '' : 's'}${item.critical ? ' · critical path' : ''}`;
+        cell.setAttribute('tabindex', '0');
+        cell.setAttribute('aria-label', cell.title);
+        nextPhaseBars.push({ element: cell, phase, critical: Boolean(item.critical) });
+        nextScheduleBars.push({
+          element: cell,
+          task: {
+            name: taskRow.name,
+            phase: item.phase,
+            start: item.start,
+            duration: item.duration,
+            critical: item.critical
+          }
+        });
+      }
+      chartFragment.appendChild(cell);
+    });
+  });
+
+  taskList.replaceChildren(taskListFragment);
+  chart.replaceChildren(chartFragment);
+  taskList.style.setProperty('--task-rows', taskRows.length);
+  chart.style.setProperty('--task-rows', taskRows.length);
+  phaseBars = nextPhaseBars;
+  taskLabels = nextTaskLabels;
+  scheduleBars = nextScheduleBars;
+  updateFocus();
 }
 
-taskRows.forEach((taskRow, rowIndex) => {
-  const label = document.createElement('div');
-  label.className = 'task-name' +
-    (rowIndex % 2 ? ' alternate' : '') +
-    (taskRow.critical ? ' critical-name' : '');
-  label.title = taskRow.name;
-  const dot = document.createElement('i');
-  const firstPhase = taskRow.items.find(item => !item.placeholder && item.phase);
-  dot.className = 'phase-dot ' + (firstPhase ? phaseClass(firstPhase.phase) : '');
-  const name = document.createElement('span');
-  name.textContent = taskRow.name;
-  const number = document.createElement('small');
-  number.textContent = String(rowIndex + 1).padStart(2, '0');
-  label.append(dot, name, number);
-  taskList.appendChild(label);
-  const rowPhases = new Set(taskRow.items
-    .filter(item => !item.placeholder && item.phase)
-    .map(item => phaseClass(item.phase)));
-  taskLabels.push({ element: label, phases: rowPhases, critical: taskRow.critical });
+function updateStats() {
+  document.getElementById('stats').textContent =
+    `${new Set(tasks.map(task => task.name)).size} task lanes · ${tasks.filter(task => String(task.phase || '').trim()).length} phases · ` +
+    `${tasks.filter(task => task.critical && String(task.phase || '').trim()).length} critical · 4-week project`;
+}
 
-  taskRow.items.forEach(item => {
-    const cell = document.createElement('div');
-    cell.className = item.placeholder ? 'gap' : `bar ${phaseClass(item.phase)}` +
-      (item.critical ? ' critical' : '');
-    cell.style.gridColumn = `${item.start} / span ${item.duration}`;
-    cell.style.gridRow = String(rowIndex + 1);
-    if (item.placeholder) {
-      cell.setAttribute('aria-hidden', 'true');
-    } else {
-      const phase = phaseClass(item.phase);
-      cell.dataset.phase = phase;
-      cell.textContent = item.phase;
-      cell.title = `${taskRow.name} · ${item.phase} · ${dateLabel(workingDate(item.start))}–${dateLabel(workingDate(item.start + item.duration - 1))} · ${item.duration} working day${item.duration === 1 ? '' : 's'}${item.critical ? ' · critical path' : ''}`;
-      cell.setAttribute('tabindex', '0');
-      cell.setAttribute('aria-label', cell.title);
-      phaseBars.push({ element: cell, phase, critical: Boolean(item.critical) });
-      scheduleBars.push({ element: cell, task: { name: taskRow.name, phase: item.phase, start: item.start, duration: item.duration, critical: item.critical } });
-    }
-    chart.appendChild(cell);
-  });
-});
+renderTasks();
+updateStats();
 
 monthPicker.addEventListener('change', () => {
   if (!monthPicker.value) return;
@@ -421,9 +451,25 @@ criticalToggle.addEventListener('click', () => {
   updateFocus();
 });
 
-document.getElementById('stats').textContent =
-  `${taskRows.length} task lanes · ${tasks.filter(task => String(task.phase || '').trim()).length} phases · ` +
-  `${tasks.filter(task => task.critical && String(task.phase || '').trim()).length} critical · 4-week project`;
+GanttChartLibrary.bindDataControls({
+  fileInput: document.getElementById('import-tasks'),
+  exportButton: document.getElementById('export-tasks'),
+  status: document.getElementById('task-data-status'),
+  getTasks: () => tasks,
+  onImport(importedTasks) {
+    const previousTasks = tasks;
+    tasks = importedTasks;
+    try {
+      renderTasks();
+      updateStats();
+    } catch (error) {
+      tasks = previousTasks;
+      renderTasks();
+      updateStats();
+      throw error;
+    }
+  }
+});
 </script>
 </body>
 </html>
