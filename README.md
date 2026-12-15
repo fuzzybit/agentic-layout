@@ -43,3 +43,4 @@ when opened directly from disk.
 Run the library tests with:
 
     node --test code/gantt-chart-library.test.js
+    
