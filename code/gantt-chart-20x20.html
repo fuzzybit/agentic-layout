@@ -69,8 +69,13 @@
   }
   .corner { border-right: 1px solid #273044; }
   .month { justify-content: space-between; }
-  .month strong { color: #d0d8ec; font-size: .72rem; font-weight: 600; }
   .month span { color: #78859d; letter-spacing: 0; text-transform: none; }
+  .month input {
+    padding: .2rem .35rem; border: 1px solid #333c52; border-radius: 6px;
+    background: #151a25; color: #d0d8ec; font: inherit; font-size: .72rem;
+    letter-spacing: 0; text-transform: none;
+  }
+  .month input:focus-visible { outline: 2px solid #9fb6ff; outline-offset: 2px; }
   .date-spacer { border-right: 1px solid #273044; background: #10141d; }
   .dates {
     display: grid; grid-template-columns: repeat(20, minmax(0, 1fr));
@@ -143,8 +148,8 @@
 <header>
   <h1>Product launch schedule · 20-day timeline</h1>
   <p class="sub">
-    A fictional four-week rollout plan. Each column is one working day from
-    <code>October 5–30, 2026</code>; each row is a task name, with its phases arranged across the timeline.
+    A fictional four-week rollout plan. Each column is one working day starting
+    on the first Monday of the selected month; each row is a task name, with its phases arranged across the timeline.
   </p>
   <div class="toolbar">
     <button id="critical-toggle" type="button" aria-pressed="false">Focus critical tasks</button>
@@ -164,7 +169,7 @@
 <main class="board">
   <section class="gantt" aria-label="Project Gantt chart">
     <div class="corner">Workstream / task</div>
-    <div class="month"><strong>October 2026</strong><span>20 working days · weekends excluded</span></div>
+    <div class="month"><input id="month-picker" type="month" value="2026-10" aria-label="Select timeline month"><span>20 working days · weekends excluded</span></div>
     <div class="date-spacer" aria-hidden="true"></div>
     <div class="dates" id="dates" aria-label="Working days"></div>
     <div class="task-list" id="task-list" aria-label="Project tasks"></div>
@@ -207,20 +212,53 @@ const dates = document.getElementById('dates');
 const taskList = document.getElementById('task-list');
 const chart = document.getElementById('chart');
 const criticalToggle = document.getElementById('critical-toggle');
+const monthPicker = document.getElementById('month-picker');
 const phaseFilters = Array.from(document.querySelectorAll('.phase-filter'));
 const phaseReset = document.getElementById('phase-reset');
 const phaseBars = [];
 const taskLabels = [];
+const scheduleBars = [];
 let selectedPhase = null;
 
 function workingDate(dayNumber) {
-  const date = new Date(Date.UTC(2026, 9, 5));
+  const [year, month] = monthPicker.value.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, 1));
+  date.setUTCDate(date.getUTCDate() + ((8 - date.getUTCDay()) % 7));
   let remaining = dayNumber - 1;
   while (remaining > 0) {
     date.setUTCDate(date.getUTCDate() + 1);
     if (date.getUTCDay() !== 0 && date.getUTCDay() !== 6) remaining--;
   }
   return date;
+}
+
+function dateLabel(date) {
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+}
+
+function updateDates() {
+  const fragment = document.createDocumentFragment();
+  for (let day = 1; day <= 20; day++) {
+    const date = workingDate(day);
+    const weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][date.getUTCDay()];
+    const dateCell = document.createElement('div');
+    dateCell.className = 'date' + (weekday === 'Mon' && day > 1 ? ' week-start' : '');
+    dateCell.title = date.toLocaleDateString('en-US', {
+      weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC'
+    });
+    dateCell.innerHTML = `${String(date.getUTCDate()).padStart(2, '0')}<small>${weekday}</small>`;
+    fragment.appendChild(dateCell);
+  }
+  dates.replaceChildren(fragment);
+}
+
+function updateScheduleDates() {
+  for (const { element, task } of scheduleBars) {
+    const start = workingDate(task.start);
+    const end = workingDate(task.start + task.duration - 1);
+    element.title = `${task.name} · ${task.phase} · ${dateLabel(start)}–${dateLabel(end)} · ${task.duration} working day${task.duration === 1 ? '' : 's'}${task.critical ? ' · critical path' : ''}`;
+    element.setAttribute('aria-label', element.title);
+  }
 }
 
 function phaseClass(phase) {
@@ -286,15 +324,7 @@ const taskRows = groupAndPlaceTasks(tasks, 20);
 taskList.style.setProperty('--task-rows', taskRows.length);
 chart.style.setProperty('--task-rows', taskRows.length);
 
-for (let day = 1; day <= 20; day++) {
-  const date = workingDate(day);
-  const weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][date.getUTCDay()];
-  const dateCell = document.createElement('div');
-  dateCell.className = 'date' + (weekday === 'Mon' && day > 1 ? ' week-start' : '');
-  dateCell.title = `${weekday}, October ${date.getUTCDate()}, 2026`;
-  dateCell.innerHTML = `${String(date.getUTCDate()).padStart(2, '0')}<small>${weekday}</small>`;
-  dates.appendChild(dateCell);
-}
+updateDates();
 
 for (let i = 0; i < taskRows.length * 20; i++) {
   const cell = document.createElement('div');
@@ -334,16 +364,21 @@ taskRows.forEach((taskRow, rowIndex) => {
     } else {
       const phase = phaseClass(item.phase);
       cell.dataset.phase = phase;
-      const dayStart = workingDate(item.start).getUTCDate();
-      const dayEnd = workingDate(item.start + item.duration - 1).getUTCDate();
       cell.textContent = item.phase;
-      cell.title = `${taskRow.name} · ${item.phase} · Oct ${dayStart}–${dayEnd} · ${item.duration} working day${item.duration === 1 ? '' : 's'}${item.critical ? ' · critical path' : ''}`;
+      cell.title = `${taskRow.name} · ${item.phase} · ${dateLabel(workingDate(item.start))}–${dateLabel(workingDate(item.start + item.duration - 1))} · ${item.duration} working day${item.duration === 1 ? '' : 's'}${item.critical ? ' · critical path' : ''}`;
       cell.setAttribute('tabindex', '0');
       cell.setAttribute('aria-label', cell.title);
       phaseBars.push({ element: cell, phase, critical: Boolean(item.critical) });
+      scheduleBars.push({ element: cell, task: { name: taskRow.name, phase: item.phase, start: item.start, duration: item.duration, critical: item.critical } });
     }
     chart.appendChild(cell);
   });
+});
+
+monthPicker.addEventListener('change', () => {
+  if (!monthPicker.value) return;
+  updateDates();
+  updateScheduleDates();
 });
 
 function updateFocus() {
