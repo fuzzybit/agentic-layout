@@ -1,0 +1,191 @@
+[
+  {
+    "name": "Project kickoff",
+    "phase": "vision",
+    "start": 1,
+    "duration": 1,
+    "critical": true
+  },
+  {
+    "name": "Project kickoff",
+    "phase": "",
+    "start": 2,
+    "duration": 1,
+    "critical": true
+  },
+  {
+    "name": "Project kickoff",
+    "phase": "mission",
+    "start": 3,
+    "duration": 3,
+    "critical": true
+  },
+  {
+    "name": "Project kickoff",
+    "phase": "",
+    "start": 6,
+    "duration": 15,
+    "critical": true
+  },
+  {
+    "name": "Project planning",
+    "phase": "plan a",
+    "start": 1,
+    "duration": 2,
+    "critical": true
+  },
+  {
+    "name": "Project planning",
+    "phase": "",
+    "start": 3,
+    "duration": 1,
+    "critical": true
+  },
+  {
+    "name": "Project planning",
+    "phase": "plan b",
+    "start": 4,
+    "duration": 2,
+    "critical": true
+  },
+  {
+    "name": "Project planning",
+    "phase": "",
+    "start": 6,
+    "duration": 14,
+    "critical": true
+  },
+  {
+    "name": "Stakeholder interviews",
+    "phase": "planning",
+    "start": 1,
+    "duration": 3,
+    "critical": true
+  },
+  {
+    "name": "Analytics & success metrics",
+    "phase": "planning",
+    "start": 2,
+    "duration": 3,
+    "critical": false
+  },
+  {
+    "name": "User journey mapping",
+    "phase": "design",
+    "start": 3,
+    "duration": 3,
+    "critical": true
+  },
+  {
+    "name": "Technical architecture",
+    "phase": "engineering",
+    "start": 3,
+    "duration": 3,
+    "critical": false
+  },
+  {
+    "name": "Content inventory",
+    "phase": "planning",
+    "start": 4,
+    "duration": 3,
+    "critical": false
+  },
+  {
+    "name": "Design system foundations",
+    "phase": "design",
+    "start": 6,
+    "duration": 3,
+    "critical": true
+  },
+  {
+    "name": "Wireframes & prototype",
+    "phase": "design",
+    "start": 6,
+    "duration": 3,
+    "critical": false
+  },
+  {
+    "name": "API contract & data model",
+    "phase": "engineering",
+    "start": 6,
+    "duration": 3,
+    "critical": false
+  },
+  {
+    "name": "Visual design sign-off",
+    "phase": "design",
+    "start": 9,
+    "duration": 3,
+    "critical": true
+  },
+  {
+    "name": "Frontend application shell",
+    "phase": "engineering",
+    "start": 9,
+    "duration": 4,
+    "critical": true
+  },
+  {
+    "name": "Backend services",
+    "phase": "engineering",
+    "start": 9,
+    "duration": 5,
+    "critical": false
+  },
+  {
+    "name": "Data migration scripts",
+    "phase": "engineering",
+    "start": 10,
+    "duration": 4,
+    "critical": false
+  },
+  {
+    "name": "Build UI components",
+    "phase": "engineering",
+    "start": 12,
+    "duration": 4,
+    "critical": true
+  },
+  {
+    "name": "System integration",
+    "phase": "engineering",
+    "start": 14,
+    "duration": 3,
+    "critical": true
+  },
+  {
+    "name": "QA test plan & fixtures",
+    "phase": "validation",
+    "start": 14,
+    "duration": 2,
+    "critical": false
+  },
+  {
+    "name": "Accessibility & browser review",
+    "phase": "validation",
+    "start": 16,
+    "duration": 2,
+    "critical": false
+  },
+  {
+    "name": "User acceptance testing",
+    "phase": "validation",
+    "start": 17,
+    "duration": 2,
+    "critical": true
+  },
+  {
+    "name": "Fixes & release candidate",
+    "phase": "validation",
+    "start": 18,
+    "duration": 2,
+    "critical": true
+  },
+  {
+    "name": "Launch readiness & go-live",
+    "phase": "launch",
+    "start": 19,
+    "duration": 2,
+    "critical": true
+  }
+]
