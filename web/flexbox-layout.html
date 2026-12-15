@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flexbox Layout with CSS Grid</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f5f5f5;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-rows: auto auto;
+            gap: 2px;
+            min-height: 600px;
+        }
+
+        .row-1 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2px;
+        }
+
+        .row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 2px;
+        }
+
+        .grid-item {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            text-align: center;
+            min-height: 200px;
+            transition: transform 0.3s ease;
+        }
+
+        .grid-item:hover {
+            transform: scale(1.02);
+        }
+
+        .item-1 {
+            grid-template-rows: 1 / 2;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .item-2 {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .item-3 {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .item-4 {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        }
+
+        .item-5 {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+        }
+
+        .header {
+            text-align: center;
+            padding: 30px;
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        @media (max-width: 768px) {
+            .row-1 {
+                grid-template-columns: 1fr;
+            }
+            
+            .row-2 {
+                grid-template-columns: 1fr;
+            }
+            
+            .grid-item {
+                min-height: 150px;
+                font-size: 16px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Flexbox Layout with CSS Grid</h1>
+            <p>Two rows: First row (2 columns) | Second row (3 columns)</p>
+        </div>
+        
+        <div class="grid-container">
+            <!-- First Row: 2 Columns -->
+            <div class="row-1">
+                <div class="grid-item item-1">
+                    <div>
+                        <h3>Column 1</h3>
+                        <p>First Row</p>
+                    </div>
+                </div>
+                <div class="grid-item item-2">
+                    <div>
+                        <h3>Column 2</h3>
+                        <p>First Row</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Second Row: 3 Columns -->
+            <div class="row-2">
+                <div class="grid-item item-3">
+                    <div>
+                        <h3>Column 1</h3>
+                        <p>Second Row</p>
+                    </div>
+                </div>
+                <div class="grid-item item-4">
+                    <div>
+                        <h3>Column 2</h3>
+                        <p>Second Row</p>
+                    </div>
+                </div>
+                <div class="grid-item item-5">
+                    <div>
+                        <h3>Column 3</h3>
+                        <p>Second Row</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
