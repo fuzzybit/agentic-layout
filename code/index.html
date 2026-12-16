@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gantt chart · 20-day timeline</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 2rem 1.5rem 4rem;
+    background: #0b0d12; color: #e6e9ef;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  header { max-width: 1160px; margin: 0 auto; }
+  h1 { font-size: 1.05rem; font-weight: 600; margin: 0 0 .35rem; }
+  p.sub { margin: 0 0 1rem; font-size: .8rem; color: #8b96ad; line-height: 1.55; }
+  p.sub code { color: #9fb6ff; font-size: .78rem; }
+  .toolbar {
+    display: flex; gap: .75rem; align-items: center; flex-wrap: wrap;
+    font-size: .78rem; color: #b9c3d6; margin-bottom: 1rem;
+  }
+  button {
+    font: inherit; font-size: .78rem; padding: .4rem .85rem;
+    border-radius: 8px; border: 1px solid #333c52; background: #151a25;
+    color: #cfd8ee; cursor: pointer;
+  }
+  button:hover { background: #1e2637; border-color: #4a5a80; }
+  button[aria-pressed="true"] { border-color: #788cff; color: #c5ceff; }
+  button:focus-visible { outline: 2px solid #9fb6ff; outline-offset: 2px; }
+  .stats { font-variant-numeric: tabular-nums; color: #7d8aa5; }
+  .file-button {
+    position: relative; display: inline-flex; align-items: center;
+    padding: .4rem .85rem; border: 1px solid #333c52; border-radius: 8px;
+    background: #151a25; color: #cfd8ee; cursor: pointer;
+  }
+  .file-button:hover { background: #1e2637; border-color: #4a5a80; }
+  .file-button:focus-within { outline: 2px solid #9fb6ff; outline-offset: 2px; }
+  .file-button input {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+  .task-data-status { color: #7d8aa5; }
+
+  .legend { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; margin: 0 0 .75rem; color: #9aa6bd; font-size: .72rem; }
+  .legend .phase-filter {
+    display: inline-flex; gap: .4rem; align-items: center; padding: 0;
+    border: 0; background: transparent; color: inherit; font: inherit;
+    cursor: pointer; opacity: .72;
+  }
+  .legend .phase-filter:hover, .legend .phase-filter[aria-pressed="true"] { opacity: 1; }
+  .legend .phase-filter[aria-pressed="true"] { color: #e6e9ef; }
+  .legend .phase-reset { padding: .25rem .55rem; font-size: .68rem; }
+  .legend .phase-reset[aria-pressed="true"] { border-color: #55689a; color: #c5ceff; }
+  .swatch { width: .65rem; height: .65rem; border-radius: 3px; }
+  .planning { background: #6b7ed8; }
+  .design { background: #aa7ad5; }
+  .engineering { background: #4c9fbb; }
+  .validation { background: #56a889; }
+  .launch { background: #d29b54; }
+  .other { background: #7785c7; }
+
+  .board {
+    max-width: 1160px; margin: 0 auto;
+    overflow-x: auto; padding-bottom: .5rem;
+  }
+  .gantt {
+    display: grid;
+    grid-template-columns: 196px minmax(760px, 1fr);
+    min-width: 960px;
+    border: 1px solid #1a2130;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #10141d;
+  }
+  .corner, .month {
+    min-height: 42px; display: flex; align-items: center;
+    padding: 0 .75rem; border-bottom: 1px solid #273044;
+    background: #121824; color: #9aa6bd; font-size: .7rem;
+    letter-spacing: .04em; text-transform: uppercase;
+  }
+  .corner { border-right: 1px solid #273044; }
+  .month { justify-content: space-between; }
+  .month span { color: #78859d; letter-spacing: 0; text-transform: none; }
+  .month input {
+    padding: .2rem .35rem; border: 1px solid #333c52; border-radius: 6px;
+    background: #151a25; color: #d0d8ec; font: inherit; font-size: .72rem;
+    letter-spacing: 0; text-transform: none;
+  }
+  .month input:focus-visible { outline: 2px solid #9fb6ff; outline-offset: 2px; }
+  .date-spacer { border-right: 1px solid #273044; background: #10141d; }
+  .dates {
+    display: grid; grid-template-columns: repeat(20, minmax(0, 1fr));
+    min-height: 42px; border-bottom: 1px solid #273044; background: #121824;
+  }
+  .date {
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    color: #a6b0c4; font-size: .62rem; font-variant-numeric: tabular-nums;
+    border-left: 1px solid #1d2636;
+  }
+  .date small { color: #69758b; font-size: .52rem; }
+  .date.week-start { border-left-color: #46516b; }
+  .task-list {
+    display: grid; grid-template-rows: repeat(var(--task-rows), 34px);
+    border-right: 1px solid #273044;
+  }
+  .task-name {
+    display: flex; align-items: center; gap: .5rem; min-width: 0;
+    padding: 0 .6rem; border-bottom: 1px solid #1d2636;
+    color: #c6cee0; font-size: .66rem; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  .task-name.alternate { background: #111722; }
+  .task-name small { color: #6f7c93; font-size: .58rem; font-variant-numeric: tabular-nums; }
+  .task-name .phase-dot { flex: 0 0 6px; width: 6px; height: 6px; border-radius: 50%; }
+  .chart {
+    position: relative; display: grid;
+    grid-template-columns: repeat(20, minmax(0, 1fr));
+    grid-template-rows: repeat(var(--task-rows), 34px);
+    gap: 0;
+    background: #111722;
+  }
+  .cell {
+    min-width: 0; border-right: 1px solid #1d2636; border-bottom: 1px solid #1d2636;
+    background: #10151e;
+  }
+  .cell.odd-row { background: #121824; }
+  .cell:nth-child(20n + 1) { border-left: 1px solid #1d2636; }
+  .cell:nth-child(20n + 6), .cell:nth-child(20n + 11),
+  .cell:nth-child(20n + 16) { border-left-color: #46516b; }
+  .bar {
+    z-index: 1; align-self: center; min-width: 0; height: 22px;
+    margin: 0 3px; padding: 0 .45rem; display: flex; align-items: center;
+    border: 1px solid currentColor; border-radius: 5px;
+    color: #e4e9ff; font-size: .61rem; font-weight: 600;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    box-shadow: 0 2px 6px #05070b80;
+    transition: filter .15s ease, opacity .15s ease, transform .15s ease;
+  }
+  .gap { min-width: 0; pointer-events: none; }
+  .bar:hover { filter: brightness(1.35); transform: translateY(-1px); z-index: 2; }
+  .bar.planning { background: linear-gradient(160deg, #3c4d91, #29355f); border-color: #7185db; }
+  .bar.design { background: linear-gradient(160deg, #654580, #422d58); border-color: #aa7ad5; }
+  .bar.engineering { background: linear-gradient(160deg, #285b70, #1d3f50); border-color: #4c9fbb; }
+  .bar.validation { background: linear-gradient(160deg, #28634f, #1b4438); border-color: #56a889; }
+  .bar.launch { background: linear-gradient(160deg, #795729, #503a1d); border-color: #d29b54; }
+  .bar.other { background: linear-gradient(160deg, #485481, #2d3658); border-color: #8998e5; }
+  .bar.is-dimmed { opacity: .14; filter: saturate(.4); }
+  .bar.is-dimmed:hover { filter: saturate(.4); }
+  .bar.is-focused { box-shadow: 0 0 0 1px #e6e9ef70, 0 0 12px #9fb6ff55; }
+  .task-name.is-dimmed { opacity: .32; }
+
+  @media (max-width: 600px) {
+    body { padding: 1.25rem .75rem 3rem; }
+    .gantt { grid-template-columns: 164px minmax(760px, 1fr); min-width: 924px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Product launch schedule · 20-day timeline</h1>
+  <p class="sub">
+    A fictional four-week rollout plan. Each column is one working day starting
+    on the first Monday of the selected month; each row is a task name, with its phases arranged across the timeline.
+  </p>
+  <div class="toolbar">
+    <button id="critical-toggle" type="button" aria-pressed="false">Focus critical tasks</button>
+    <span class="stats" id="stats"></span>
+    <label class="file-button">Import JSON<input id="import-tasks" type="file" accept=".json,application/json" aria-label="Import task schedule from JSON"></label>
+    <button id="export-tasks" type="button">Export JSON</button>
+    <span id="task-data-status" class="task-data-status" role="status" aria-live="polite"></span>
+  </div>
+  <div class="legend" role="group" aria-label="Filter chart by phase">
+    <button class="phase-filter" type="button" data-phase="planning" aria-pressed="false"><i class="swatch planning"></i>Planning</button>
+    <button class="phase-filter" type="button" data-phase="design" aria-pressed="false"><i class="swatch design"></i>Design</button>
+    <button class="phase-filter" type="button" data-phase="engineering" aria-pressed="false"><i class="swatch engineering"></i>Engineering</button>
+    <button class="phase-filter" type="button" data-phase="validation" aria-pressed="false"><i class="swatch validation"></i>Validation</button>
+    <button class="phase-filter" type="button" data-phase="launch" aria-pressed="false"><i class="swatch launch"></i>Launch</button>
+    <button class="phase-filter" type="button" data-phase="other" aria-pressed="false"><i class="swatch other"></i>Other phase</button>
+    <button id="phase-reset" class="phase-reset" type="button" aria-pressed="true">All phases</button>
+  </div>
+</header>
+
+<main class="board">
+  <section class="gantt" aria-label="Project Gantt chart">
+    <div class="corner">Workstream / task</div>
+    <div class="month"><input id="month-picker" type="month" value="2026-10" aria-label="Select timeline month"><span>20 working days · weekends excluded</span></div>
+    <div class="date-spacer" aria-hidden="true"></div>
+    <div class="dates" id="dates" aria-label="Working days"></div>
+    <div class="task-list" id="task-list" aria-label="Project tasks"></div>
+    <div class="chart" id="chart" role="img" aria-label="Project task phases across twenty working days"></div>
+  </section>
+</main>
+
+<script id="task-data" type="application/json">
+[
+  { "name": "Project kickoff", "phase": "vision", "start": 1, "duration": 1, "critical": true },
+  { "name": "Project kickoff", "phase": "", "start": 2, "duration": 1, "critical": true },
+  { "name": "Project kickoff", "phase": "mission", "start": 3, "duration": 3, "critical": true },
+  { "name": "Project kickoff", "phase": "", "start": 6, "duration": 15, "critical": true },
+  { "name": "Project planning", "phase": "plan a", "start": 1, "duration": 2, "critical": true },
+  { "name": "Project planning", "phase": "", "start": 3, "duration": 1, "critical": true },
+  { "name": "Project planning", "phase": "plan b", "start": 4, "duration": 2, "critical": true },
+  { "name": "Project planning", "phase": "", "start": 6, "duration": 14, "critical": true },
+  { "name": "Stakeholder interviews", "phase": "planning", "start": 1, "duration": 3, "critical": true },
+  { "name": "Analytics & success metrics", "phase": "planning", "start": 2, "duration": 3 },
+  { "name": "User journey mapping", "phase": "design", "start": 3, "duration": 3, "critical": true },
+  { "name": "Technical architecture", "phase": "engineering", "start": 3, "duration": 3 },
+  { "name": "Content inventory", "phase": "planning", "start": 4, "duration": 3 },
+  { "name": "Design system foundations", "phase": "design", "start": 6, "duration": 3, "critical": true },
+  { "name": "Wireframes & prototype", "phase": "design", "start": 6, "duration": 3 },
+  { "name": "API contract & data model", "phase": "engineering", "start": 6, "duration": 3 },
+  { "name": "Visual design sign-off", "phase": "design", "start": 9, "duration": 3, "critical": true },
+  { "name": "Frontend application shell", "phase": "engineering", "start": 9, "duration": 4, "critical": true },
+  { "name": "Backend services", "phase": "engineering", "start": 9, "duration": 5 },
+  { "name": "Data migration scripts", "phase": "engineering", "start": 10, "duration": 4 },
+  { "name": "Build UI components", "phase": "engineering", "start": 12, "duration": 4, "critical": true },
+  { "name": "System integration", "phase": "engineering", "start": 14, "duration": 3, "critical": true },
+  { "name": "QA test plan & fixtures", "phase": "validation", "start": 14, "duration": 2 },
+  { "name": "Accessibility & browser review", "phase": "validation", "start": 16, "duration": 2 },
+  { "name": "User acceptance testing", "phase": "validation", "start": 17, "duration": 2, "critical": true },
+  { "name": "Fixes & release candidate", "phase": "validation", "start": 18, "duration": 2, "critical": true },
+  { "name": "Launch readiness & go-live", "phase": "launch", "start": 19, "duration": 2, "critical": true }
+]
+</script>
+<script src="gantt-chart-library.js"></script>
+<script>
+let tasks = GanttChartLibrary.parseTasks(document.getElementById('task-data').textContent);
+const dates = document.getElementById('dates');
+const taskList = document.getElementById('task-list');
+const chart = document.getElementById('chart');
+const criticalToggle = document.getElementById('critical-toggle');
+const monthPicker = document.getElementById('month-picker');
+const phaseFilters = Array.from(document.querySelectorAll('.phase-filter'));
+const phaseReset = document.getElementById('phase-reset');
+let phaseBars = [];
+let taskLabels = [];
+let scheduleBars = [];
+let selectedPhase = null;
+
+function workingDate(dayNumber) {
+  return GanttChartLibrary.workingDate(monthPicker.value, dayNumber);
+}
+
+function dateLabel(date) {
+  return GanttChartLibrary.formatDate(date);
+}
+
+function updateDates() {
+  GanttChartLibrary.renderWorkingDays(dates, monthPicker.value);
+}
+
+function updateScheduleDates() {
+  for (const { element, task } of scheduleBars) {
+    const start = workingDate(task.start);
+    const end = workingDate(task.start + task.duration - 1);
+    element.title = `${task.name} · ${task.phase} · ${dateLabel(start)}–${dateLabel(end)} · ${task.duration} working day${task.duration === 1 ? '' : 's'}${task.critical ? ' · critical path' : ''}`;
+    element.setAttribute('aria-label', element.title);
+  }
+}
+
+function phaseClass(phase) {
+  const phaseName = String(phase || '').trim().toLowerCase().split(/\s+/)[0];
+  return ['planning', 'design', 'engineering', 'validation', 'launch'].includes(phaseName)
+    ? phaseName
+    : 'other';
+}
+
+function groupAndPlaceTasks(source, columns) {
+  const groups = new Map();
+  for (const task of source) {
+    if (!groups.has(task.name)) groups.set(task.name, []);
+    groups.get(task.name).push(task);
+  }
+
+  return Array.from(groups, ([name, phases]) => {
+    const occupied = new Array(columns).fill(false);
+    const placed = [];
+    for (const phase of phases) {
+      const duration = Number(phase.duration);
+      const requestedStart = Number(phase.start) - 1;
+      if (!Number.isInteger(duration) || duration < 1 ||
+          !Number.isInteger(requestedStart) || requestedStart < 0 ||
+          duration > columns) {
+        throw new RangeError(`Invalid schedule span for "${name}"`);
+      }
+
+      let start = requestedStart;
+      const fits = position => position + duration <= columns &&
+        occupied.slice(position, position + duration).every(cell => !cell);
+      while (start + duration <= columns && !fits(start)) start++;
+      if (!fits(start)) {
+        throw new RangeError(`No non-overlapping space remains for "${name}"`);
+      }
+      for (let column = start; column < start + duration; column++) occupied[column] = true;
+      placed.push({
+        ...phase,
+        start: start + 1,
+        duration,
+        placeholder: !String(phase.phase || '').trim()
+      });
+    }
+
+    placed.sort((a, b) => a.start - b.start);
+    const items = [];
+    let nextStart = 1;
+    for (const phase of placed) {
+      if (phase.start > nextStart) {
+        items.push({ start: nextStart, duration: phase.start - nextStart, placeholder: true });
+      }
+      items.push(phase);
+      nextStart = phase.start + phase.duration;
+    }
+    if (nextStart <= columns) {
+      items.push({ start: nextStart, duration: columns - nextStart + 1, placeholder: true });
+    }
+    return { name, items, critical: placed.some(phase => !phase.placeholder && phase.critical) };
+  });
+}
+
+updateDates();
+
+function renderTasks() {
+  const taskRows = groupAndPlaceTasks(tasks, GanttChartLibrary.WORKING_DAYS);
+  const taskListFragment = document.createDocumentFragment();
+  const chartFragment = document.createDocumentFragment();
+  const nextPhaseBars = [];
+  const nextTaskLabels = [];
+  const nextScheduleBars = [];
+
+  for (let i = 0; i < taskRows.length * GanttChartLibrary.WORKING_DAYS; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'cell' + (Math.floor(i / GanttChartLibrary.WORKING_DAYS) % 2 === 0 ? ' odd-row' : '');
+    cell.setAttribute('aria-hidden', 'true');
+    chartFragment.appendChild(cell);
+  }
+
+  taskRows.forEach((taskRow, rowIndex) => {
+    const label = document.createElement('div');
+    label.className = 'task-name' +
+      (rowIndex % 2 ? ' alternate' : '') +
+      (taskRow.critical ? ' critical-name' : '');
+    label.title = taskRow.name;
+    const dot = document.createElement('i');
+    const firstPhase = taskRow.items.find(item => !item.placeholder && item.phase);
+    dot.className = 'phase-dot ' + (firstPhase ? phaseClass(firstPhase.phase) : '');
+    const name = document.createElement('span');
+    name.textContent = taskRow.name;
+    const number = document.createElement('small');
+    number.textContent = String(rowIndex + 1).padStart(2, '0');
+    label.append(dot, name, number);
+    taskListFragment.appendChild(label);
+    const rowPhases = new Set(taskRow.items
+      .filter(item => !item.placeholder && item.phase)
+      .map(item => phaseClass(item.phase)));
+    nextTaskLabels.push({ element: label, phases: rowPhases, critical: taskRow.critical });
+
+    taskRow.items.forEach(item => {
+      const cell = document.createElement('div');
+      cell.className = item.placeholder ? 'gap' : `bar ${phaseClass(item.phase)}` +
+        (item.critical ? ' critical' : '');
+      cell.style.gridColumn = `${item.start} / span ${item.duration}`;
+      cell.style.gridRow = String(rowIndex + 1);
+      if (item.placeholder) {
+        cell.setAttribute('aria-hidden', 'true');
+      } else {
+        const phase = phaseClass(item.phase);
+        cell.dataset.phase = phase;
+        cell.textContent = item.phase;
+        cell.title = `${taskRow.name} · ${item.phase} · ${dateLabel(workingDate(item.start))}–${dateLabel(workingDate(item.start + item.duration - 1))} · ${item.duration} working day${item.duration === 1 ? '' : 's'}${item.critical ? ' · critical path' : ''}`;
+        cell.setAttribute('tabindex', '0');
+        cell.setAttribute('aria-label', cell.title);
+        nextPhaseBars.push({ element: cell, phase, critical: Boolean(item.critical) });
+        nextScheduleBars.push({
+          element: cell,
+          task: {
+            name: taskRow.name,
+            phase: item.phase,
+            start: item.start,
+            duration: item.duration,
+            critical: item.critical
+          }
+        });
+      }
+      chartFragment.appendChild(cell);
+    });
+  });
+
+  taskList.replaceChildren(taskListFragment);
+  chart.replaceChildren(chartFragment);
+  taskList.style.setProperty('--task-rows', taskRows.length);
+  chart.style.setProperty('--task-rows', taskRows.length);
+  phaseBars = nextPhaseBars;
+  taskLabels = nextTaskLabels;
+  scheduleBars = nextScheduleBars;
+  updateFocus();
+}
+
+function updateStats() {
+  document.getElementById('stats').textContent =
+    `${new Set(tasks.map(task => task.name)).size} task lanes · ${tasks.filter(task => String(task.phase || '').trim()).length} phases · ` +
+    `${tasks.filter(task => task.critical && String(task.phase || '').trim()).length} critical · 4-week project`;
+}
+
+renderTasks();
+updateStats();
+
+monthPicker.addEventListener('change', () => {
+  if (!monthPicker.value) return;
+  updateDates();
+  updateScheduleDates();
+});
+
+function updateFocus() {
+  const criticalOnly = criticalToggle.getAttribute('aria-pressed') === 'true';
+  for (const bar of phaseBars) {
+    const matches = (!selectedPhase || bar.phase === selectedPhase) &&
+      (!criticalOnly || bar.critical);
+    bar.element.classList.toggle('is-dimmed', !matches);
+    bar.element.classList.toggle('is-focused', matches && (selectedPhase !== null || criticalOnly));
+  }
+  for (const row of taskLabels) {
+    const matches = (!selectedPhase || row.phases.has(selectedPhase)) &&
+      (!criticalOnly || row.critical);
+    row.element.classList.toggle('is-dimmed', !matches);
+  }
+}
+
+for (const filter of phaseFilters) {
+  filter.addEventListener('click', () => {
+    selectedPhase = selectedPhase === filter.dataset.phase ? null : filter.dataset.phase;
+    for (const button of phaseFilters) {
+      button.setAttribute('aria-pressed', String(button.dataset.phase === selectedPhase));
+    }
+    phaseReset.setAttribute('aria-pressed', String(selectedPhase === null));
+    updateFocus();
+  });
+}
+
+phaseReset.addEventListener('click', () => {
+  selectedPhase = null;
+  for (const button of phaseFilters) button.setAttribute('aria-pressed', 'false');
+  phaseReset.setAttribute('aria-pressed', 'true');
+  updateFocus();
+});
+
+criticalToggle.addEventListener('click', () => {
+  const active = criticalToggle.getAttribute('aria-pressed') !== 'true';
+  criticalToggle.setAttribute('aria-pressed', String(active));
+  criticalToggle.textContent = active ? 'Show all tasks' : 'Focus critical tasks';
+  updateFocus();
+});
+
+GanttChartLibrary.bindDataControls({
+  fileInput: document.getElementById('import-tasks'),
+  exportButton: document.getElementById('export-tasks'),
+  status: document.getElementById('task-data-status'),
+  getTasks: () => tasks,
+  onImport(importedTasks) {
+    const previousTasks = tasks;
+    tasks = importedTasks;
+    try {
+      renderTasks();
+      updateStats();
+    } catch (error) {
+      tasks = previousTasks;
+      renderTasks();
+      updateStats();
+      throw error;
+    }
+  }
+});
+</script>
+</body>
+</html>
